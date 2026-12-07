@@ -1,8 +1,8 @@
-# LifeSim 3D 🎂🏙️
+# LifeSim 3D 🎂🌆
 
-A 3D third-person life-simulation game that runs in your browser. You control a
-character in a living low-poly town — walk around, go to school, get a job, fall
-in love, grow old, and die with a story.
+A 3D open-world life-simulation game that runs in your browser. Explore a whole
+city — downtown towers, shopping districts, suburbs, and a lakeside park — while
+you go to school, build a career, fall in love, grow old, and die with a story.
 
 **Play: https://ntoe79.github.io/ntoe79/**
 
@@ -15,7 +15,7 @@ in love, grow old, and die with a story.
 | **Space** | Jump |
 | **Mouse drag** | Rotate camera |
 | **Scroll** | Zoom |
-| **E** | Interact with a building (when prompted) |
+| **E** | Interact (when prompted) |
 | **T** | Life story log |
 | **Esc** | Close a menu |
 
@@ -27,23 +27,46 @@ in love, grow old, and die with a story.
    or straight to work.
 5. **Careers** — apply at the OFFICE tower (16 jobs, stat-gated), work shifts for
    pay, ask for promotions, retire at 65+.
-6. **Life** — gym for health, café for coffee/friends/love, salon for looks,
-   hospital when sick, park to relax. Marry, have kids, survive life's random
-   events, and see how long you last.
+6. **Explore the open world** — 14 interactive places across 5 districts, plus
+   💰 coins scattered on the sidewalks every day. Watch the traffic, the
+   pedestrians, and the sunset.
+
+## The city 🗺️
+
+| District | Places |
+|---|---|
+| **Downtown** | Office Tower (jobs), Bank, Cinema, Nightclub, Library, plaza with fountain |
+| **Civic West** | School, Gym, Hospital |
+| **Shopping East** | Supermarket, Café, Salon |
+| **Suburbs North** | Your home + neighborhood houses |
+| **Lake Park South** | Lake, ducks, picnic benches, walking trails, Diner |
+
+A **minimap** (top-right) shows every building and your position. Buildings light
+up and street lamps flick on at night.
+
+## Things to do
+
+- 🏫 School / 📚 Library — study and level up smarts
+- 🏢 Office — 16 careers with requirements, shifts, promotions, bonuses, retirement
+- 🏋️ Gym, 🏥 Hospital, 💈 Salon, 🛒 Supermarket — train, heal, glow up, eat well
+- ☕ Café — coffee, friends, and finding love (16+)
+- 🌹 Dating — date nights, flowers, cinema dates, picnics, propose with a $5,000 ring
+- 🏠 Home — relax, sleep, try for a baby (up to 4 kids)
+- 🎬 Cinema, 🪩 Nightclub (18+), 🍽️ Diner, 🏦 Bank — movies, parties, dinners, scratch cards
+- 🌳 Park — lakeside walks, feed the ducks
+- Random life events, birthdays, illnesses, expenses, windfalls… and mortality
 
 ## Features
 
-- Full 3D town built with Three.js (from CDN): buildings, roads, plaza with
-  fountain, trees, street lamps, and wandering NPC citizens
+- Open-world 3D city (~420×420) built with Three.js (from CDN): textured
+  buildings with lit windows, roads with markings, sidewalks, plaza, lake,
+  trees, lamps, benches, bushes, hydrants, parked and moving traffic,
+  pedestrians with walk animations, and drifting clouds
 - Third-person character controller with walk/run animation, jump, collision,
   orbit camera, and zoom
-- Day/night cycle — dynamic sun, sky, fog, and street lamps that light up at night
-- Stat system: Health, Happiness, Smarts, Looks — aging effects included
-- Education pipeline: elementary → middle → high school → college/trade/work
-- 16 careers with requirements, shifts, promotions, bonuses, and retirement
-- Relationships: parents, friends, partners, marriage, children — and funerals
-- Random life events, birthday gifts, expenses, illnesses, windfalls
-- Mortality: die of old age, poor health, or bad luck — with a life summary
+- Full day/night cycle — dawn/dusk sky colors, sun and moon, glowing windows
+  and street lamps at night, film-style tone mapping
+- Minimap, coin collectibles (respawn daily), and toast notifications
 - Pure vanilla JS + Three.js in a single `index.html`; no build step
 
 ## Run locally
