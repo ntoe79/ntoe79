@@ -3,198 +3,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LifeSim — Live a Whole Life</title>
+<title>LifeSim 3D — Live a Whole Life</title>
 <style>
   :root {
-    --bg: #0f1220;
-    --panel: #191e33;
-    --panel-2: #212845;
-    --border: #2e375e;
-    --text: #e8ebf7;
-    --muted: #8d95b8;
+    --panel: rgba(15, 18, 32, .82);
+    --border: rgba(120, 135, 200, .35);
+    --text: #eef1fb;
+    --muted: #9aa3c7;
     --accent: #6c8cff;
     --accent-2: #9a6cff;
     --good: #4cd97b;
     --bad: #ff6b6b;
     --money: #ffce4d;
-    --special: #c792ff;
-    --radius: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: radial-gradient(1200px 800px at 70% -10%, #1b2140 0%, var(--bg) 60%);
-    color: var(--text);
-    min-height: 100vh;
-  }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--text); background: #0a0e1a; }
+  canvas { display: block; }
   button { font-family: inherit; cursor: pointer; border: none; }
 
-  .screen { display: none; max-width: 980px; margin: 0 auto; padding: 24px 16px 90px; }
-  .screen.active { display: block; }
-
-  /* ---------- Creation ---------- */
-  .create-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 36px 28px;
-    margin-top: 8vh;
-    box-shadow: 0 24px 60px rgba(0,0,0,.45);
-  }
-  .logo { text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 1px;
-          background: linear-gradient(90deg, var(--accent), var(--accent-2));
-          -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tagline { text-align: center; color: var(--muted); margin: 8px 0 28px; }
-  .field { margin-bottom: 18px; }
-  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .08em; }
-  .field input[type=text], .field select {
-    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text); font-size: 16px; outline: none;
-  }
-  .field input:focus, .field select:focus { border-color: var(--accent); }
-  .gender-row { display: flex; gap: 10px; }
-  .gender-row button {
-    flex: 1; padding: 12px; border-radius: 10px; background: var(--panel-2);
-    color: var(--text); border: 1px solid var(--border); font-size: 15px;
-  }
-  .gender-row button.selected { border-color: var(--accent); background: #26305c; }
-  .btn-primary {
-    width: 100%; padding: 15px; border-radius: 12px; font-size: 17px; font-weight: 700;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff;
-    margin-top: 10px; transition: transform .1s ease, filter .15s ease;
-  }
-  .btn-primary:hover { filter: brightness(1.1); }
-  .btn-primary:active { transform: scale(.98); }
-
-  /* ---------- Game layout ---------- */
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px 18px; margin-bottom: 14px; flex-wrap: wrap;
-  }
-  .who { font-size: 20px; font-weight: 700; }
-  .who small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
-  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px;
-    padding: 6px 14px; font-size: 14px; font-weight: 600;
-  }
-  .pill.money { color: var(--money); }
-
-  .cols { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
-  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
-
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
-  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 12px; }
-
-  .stat { margin-bottom: 12px; }
-  .stat .row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-  .stat .val { color: var(--muted); font-weight: 600; }
-  .bar { height: 8px; border-radius: 99px; background: #0c0f1c; overflow: hidden; }
-  .bar > div { height: 100%; border-radius: 99px; transition: width .4s ease; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+  #hud.on { display: block; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; backdrop-filter: blur(6px); }
+  #stat-panel { position: absolute; top: 14px; left: 14px; padding: 12px 14px; width: 250px; }
+  #who { font-weight: 800; font-size: 17px; }
+  #sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  #clock { position: absolute; top: 14px; right: 14px; padding: 10px 16px; text-align: right; }
+  #clock .big { font-size: 20px; font-weight: 800; }
+  #clock .small { color: var(--muted); font-size: 12px; }
+  .stat { margin-bottom: 7px; }
+  .stat .row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .stat .row .val { color: var(--muted); }
+  .bar { height: 7px; border-radius: 99px; background: rgba(0,0,0,.45); overflow: hidden; }
+  .bar > div { height: 100%; transition: width .3s ease; }
   .bar.health > div { background: linear-gradient(90deg, #ff6b6b, #ffb56b); }
   .bar.happiness > div { background: linear-gradient(90deg, #ffce4d, #4cd97b); }
   .bar.smarts > div { background: linear-gradient(90deg, #4dc3ff, #6c8cff); }
   .bar.looks > div { background: linear-gradient(90deg, #ff6bd5, #c792ff); }
+  #money-line { margin-top: 9px; font-weight: 800; color: var(--money); font-size: 16px; }
 
-  .rel-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .rel { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
-  .rel .row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-  .rel .rel-name { font-weight: 600; }
-  .rel .rel-kind { color: var(--muted); font-size: 12px; }
-  .rel .rel-dead { color: var(--bad); font-size: 11px; }
-  .empty { color: var(--muted); font-size: 13px; }
+  #toasts { position: absolute; top: 90px; right: 14px; display: flex; flex-direction: column; gap: 8px; width: 320px; align-items: flex-end; }
+  .toast { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--muted);
+           padding: 10px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.4;
+           animation: tin .25s ease; max-width: 320px; }
+  .toast.good { border-left-color: var(--good); }
+  .toast.bad { border-left-color: var(--bad); }
+  .toast.money { border-left-color: var(--money); }
+  .toast.special { border-left-color: #c792ff; }
+  .toast.fade { opacity: 0; transition: opacity .6s; }
+  @keyframes tin { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
-  .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .btn-act {
-    padding: 10px 8px; border-radius: 10px; background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); font-size: 13.5px; font-weight: 600;
-    display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
-    transition: border-color .15s, background .15s; text-align: left;
-  }
-  .btn-act:hover:not(:disabled) { border-color: var(--accent); background: #26305c; }
-  .btn-act:disabled { opacity: .38; cursor: not-allowed; }
-  .btn-act .cost { font-size: 11px; color: var(--money); font-weight: 500; }
-  .btn-act .cost.free { color: var(--muted); }
+  #prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%);
+            padding: 10px 22px; font-size: 15px; font-weight: 700; display: none; }
+  #prompt.on { display: block; }
+  #prompt .key { background: var(--accent); border-radius: 6px; padding: 2px 9px; margin-right: 8px; color: #fff; }
+  #hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+          color: var(--muted); font-size: 12px; text-align: center; }
+  #hint b { color: var(--text); }
+  #log-panel { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 460px; max-height: 46vh;
+               padding: 12px 14px; display: none; flex-direction: column; }
+  #log-panel.on { display: flex; }
+  #log-panel h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+  #log-entries { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  #log-entries .le { padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,.05); line-height: 1.35; }
+  #log-entries .le span { color: var(--muted); font-weight: 700; margin-right: 5px; }
 
-  .log { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
-  .entry {
-    padding: 9px 12px; border-radius: 10px; background: var(--panel-2);
-    border-left: 3px solid var(--muted); font-size: 14px; line-height: 1.45;
-    animation: slide .25s ease;
-  }
-  @keyframes slide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .entry .age-tag { color: var(--muted); font-weight: 700; font-size: 12px; margin-right: 6px; }
-  .entry.good { border-left-color: var(--good); }
-  .entry.bad { border-left-color: var(--bad); }
-  .entry.money { border-left-color: var(--money); }
-  .entry.special { border-left-color: var(--special); }
-
-  .age-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px;
-             background: linear-gradient(transparent, var(--bg) 40%); display: flex; justify-content: center; }
-  .btn-age {
-    padding: 14px 60px; border-radius: 14px; font-size: 17px; font-weight: 800; color: #fff;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    box-shadow: 0 10px 30px rgba(108,140,255,.35); transition: transform .1s ease, filter .15s ease;
-  }
-  .btn-age:hover:not(:disabled) { filter: brightness(1.12); }
-  .btn-age:disabled { filter: grayscale(.7); opacity: .6; cursor: not-allowed; }
-
-  /* ---------- Modal ---------- */
-  .modal-back { position: fixed; inset: 0; background: rgba(5,8,18,.7); display: none;
-                align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-  .modal-back.open { display: flex; }
-  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-           width: 100%; max-width: 560px; max-height: 84vh; overflow-y: auto; padding: 22px; }
-  .modal h2 { font-size: 19px; margin-bottom: 12px; }
-  .modal p { color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+  .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+             background: rgba(6, 9, 20, .78); backdrop-filter: blur(4px); padding: 18px; }
+  .overlay.on { display: flex; }
+  .card { background: #171c30; border: 1px solid var(--border); border-radius: 18px; padding: 26px;
+          width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+  .card h2 { font-size: 20px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin-bottom: 14px; }
   .choice-list { display: flex; flex-direction: column; gap: 8px; }
-  .choice-btn { padding: 12px 14px; border-radius: 10px; background: var(--panel-2); color: var(--text);
+  .choice-btn { padding: 11px 14px; border-radius: 10px; background: #212845; color: var(--text);
                 border: 1px solid var(--border); font-size: 14px; text-align: left; font-weight: 600; }
   .choice-btn:hover:not(:disabled) { border-color: var(--accent); }
-  .choice-btn:disabled { opacity: .45; cursor: not-allowed; }
   .choice-btn small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
-
-  .job-row { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-  .job-row .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .job-title { font-weight: 700; font-size: 14.5px; }
-  .job-req { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .btn-small { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12.5px; }
-  .btn-small:disabled { background: var(--panel-2); color: var(--muted); cursor: not-allowed; }
-
-  /* ---------- Game over ---------- */
-  .over-card { background: var(--panel); border: 1px solid var(--border); border-radius: 20px;
-               padding: 40px 30px; margin-top: 8vh; text-align: center; }
-  .over-card h1 { font-size: 34px; margin-bottom: 6px; }
-  .over-card .years { color: var(--muted); margin-bottom: 26px; }
-  .over-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 26px; }
-  .over-stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-  .over-stat .n { font-size: 22px; font-weight: 800; }
-  .over-stat .l { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .tombstone { font-size: 44px; margin-bottom: 10px; }
+  .choice-btn .price { color: var(--money); font-weight: 700; }
+  .choice-btn .row { display: flex; justify-content: space-between; gap: 10px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .08em; }
+  .field input, .field select { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: #212845; color: var(--text); font-size: 15px; outline: none; }
+  .gender-row { display: flex; gap: 8px; }
+  .gender-row button { flex: 1; padding: 11px; border-radius: 10px; background: #212845; color: var(--text); border: 1px solid var(--border); }
+  .gender-row button.selected { border-color: var(--accent); background: #26305c; }
+  .btn-primary { width: 100%; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 800; color: #fff;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2)); margin-top: 6px; }
+  #over-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+  .over-stat { background: #212845; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .over-stat .n { font-size: 16px; font-weight: 800; }
+  .over-stat .l { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  #loading { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+             background: #0a0e1a; color: var(--muted); font-size: 15px; letter-spacing: .05em; }
 </style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
 </head>
 <body>
 
-<!-- ================= CREATE SCREEN ================= -->
-<div id="screen-create" class="screen active">
-  <div class="create-card" style="max-width:460px;margin-left:auto;margin-right:auto;">
-    <div class="logo">LIFE<span style="color:var(--accent)">SIM</span></div>
-    <p class="tagline">Born a stranger. Die a story. Every choice counts.</p>
-    <div class="field">
-      <label for="inp-name">Name</label>
-      <input type="text" id="inp-name" maxlength="24" placeholder="Your name" autocomplete="off">
-    </div>
-    <div class="field">
-      <label>Gender</label>
+<div id="loading">Building your town…</div>
+
+<div id="hud">
+  <div id="stat-panel" class="panel">
+    <div id="who"></div>
+    <div id="sub"></div>
+    <div class="stat"><div class="row"><span>❤️ Health</span><span class="val" id="v-health"></span></div><div class="bar health"><div id="b-health"></div></div></div>
+    <div class="stat"><div class="row"><span>😊 Happiness</span><span class="val" id="v-happiness"></span></div><div class="bar happiness"><div id="b-happiness"></div></div></div>
+    <div class="stat"><div class="row"><span>🧠 Smarts</span><span class="val" id="v-smarts"></span></div><div class="bar smarts"><div id="b-smarts"></div></div></div>
+    <div class="stat"><div class="row"><span>✨ Looks</span><span class="val" id="v-looks"></span></div><div class="bar looks"><div id="b-looks"></div></div></div>
+    <div id="money-line"></div>
+  </div>
+
+  <div id="clock" class="panel">
+    <div class="big" id="clock-time">8:00</div>
+    <div class="small" id="clock-date"></div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="log-panel" class="panel">
+    <h4>Life Story — press T to close</h4>
+    <div id="log-entries"></div>
+  </div>
+
+  <div id="prompt" class="panel"><span class="key">E</span><span id="prompt-text"></span></div>
+  <div id="hint"><b>WASD</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Drag mouse</b> look · <b>Scroll</b> zoom · <b>E</b> interact · <b>T</b> life story</div>
+</div>
+
+<div class="overlay" id="create-overlay">
+  <div class="card">
+    <h2 style="font-size:28px;font-weight:800;">LIFE<span style="color:var(--accent)">SIM</span> <span style="font-size:15px;color:var(--accent-2)">3D</span></h2>
+    <p>Born a stranger. Die a story. Walk through a whole town — and a whole life. Go to school, get a job, fall in love, grow old.</p>
+    <div class="field"><label>Your name</label><input type="text" id="inp-name" maxlength="24" placeholder="Name" autocomplete="off"></div>
+    <div class="field"><label>Gender</label>
       <div class="gender-row" id="gender-row">
         <button data-g="Male">Male</button>
         <button data-g="Female">Female</button>
       </div>
     </div>
-    <div class="field">
-      <label for="inp-difficulty">Difficulty</label>
+    <div class="field"><label>Difficulty</label>
       <select id="inp-difficulty">
         <option value="easy">Easy — privileged start</option>
         <option value="normal" selected>Normal — average start</option>
@@ -205,86 +155,36 @@
   </div>
 </div>
 
-<!-- ================= GAME SCREEN ================= -->
-<div id="screen-game" class="screen">
-  <div class="topbar">
-    <div class="who"><span id="hud-name"></span><small id="hud-sub"></small></div>
-    <div class="pills">
-      <div class="pill" id="hud-age">Age 0</div>
-      <div class="pill money" id="hud-money">$0</div>
-      <div class="pill" id="hud-job">Unemployed</div>
-    </div>
-  </div>
-
-  <div class="cols">
-    <div>
-      <div class="card" style="margin-bottom:14px;">
-        <h3>Stats</h3>
-        <div id="stats-box"></div>
-      </div>
-      <div class="card">
-        <h3>Relationships</h3>
-        <div class="rel-list" id="rel-box"></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="card" style="margin-bottom:14px;">
-        <h3>Activities <span style="text-transform:none;letter-spacing:0;">(once per year)</span></h3>
-        <div class="actions-grid" id="actions-box"></div>
-      </div>
-      <div class="card">
-        <h3>Life Story</h3>
-        <div class="log" id="log-box"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="age-bar">
-    <button class="btn-age" id="btn-age">Age Up 🎂</button>
+<div class="overlay" id="choice-overlay">
+  <div class="card">
+    <h2 id="choice-title"></h2>
+    <p id="choice-text"></p>
+    <div class="choice-list" id="choice-list"></div>
   </div>
 </div>
 
-<!-- ================= GAME OVER SCREEN ================= -->
-<div id="screen-over" class="screen">
-  <div class="over-card" style="max-width:560px;margin-left:auto;margin-right:auto;">
-    <div class="tombstone">🪦</div>
-    <h1 id="over-title">RIP</h1>
-    <div class="years" id="over-years"></div>
-    <div class="over-grid" id="over-stats"></div>
+<div class="overlay" id="over-overlay">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:42px;">🪦</div>
+    <h2 id="over-title"></h2>
+    <p id="over-sub"></p>
+    <div id="over-stats"></div>
     <button class="btn-primary" id="btn-again">Live Another Life</button>
   </div>
 </div>
 
-<!-- ================= MODAL ================= -->
-<div class="modal-back" id="modal-back">
-  <div class="modal">
-    <h2 id="modal-title"></h2>
-    <p id="modal-text"></p>
-    <div class="choice-list" id="modal-choices"></div>
-  </div>
-</div>
+<script type="module">
+import * as THREE from "three";
 
-<script>
-"use strict";
-
-/* ============================================================
-   Utilities
-============================================================ */
 const $ = id => document.getElementById(id);
 const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const chance = pct => Math.random() * 100 < pct;
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 const fmtMoney = n => "$" + Math.round(n).toLocaleString("en-US");
-
-/* ============================================================
-   Data
-============================================================ */
 const FIRST_M = ["James","Liam","Noah","Ethan","Mason","Lucas","Oliver","Elijah","Aiden","Leo","Max","Henry","Owen","Felix","Milo"];
 const FIRST_F = ["Emma","Olivia","Ava","Sophia","Mia","Luna","Isla","Nora","Chloe","Zoe","Lily","Hazel","Ruby","Alice","June"];
 const LAST = ["Smith","Johnson","Brown","Garcia","Miller","Davis","Wilson","Moore","Taylor","Anderson","Thomas","Lee","Walker","Hall","Young"];
-
 const JOB_LIST = [
   { title: "Fast Food Cashier", salary: 18000, req: {} },
   { title: "Retail Associate",  salary: 22000, req: {} },
@@ -303,261 +203,671 @@ const JOB_LIST = [
   { title: "Doctor",            salary: 165000,req: { edu: "College", smarts: 80 } },
   { title: "Surgeon",           salary: 250000,req: { edu: "College", smarts: 90 } },
 ];
-
 const EDU_RANK = { "None": 0, "Elementary": 1, "Middle School": 2, "High School": 3, "Trade School": 3.5, "College": 4 };
 
 /* ============================================================
-   State
+   Game state
 ============================================================ */
+const DAYS_PER_YEAR = 5;
+const DAY_SECONDS = 6;
+
 let S = null;
+let modalOpen = false;
+let started = false;
+let choiceDismissable = false;
 
-function newGame(name, gender, difficulty) {
-  const base = { easy: 22, normal: 12, hard: 4 };
-  const parents = [
-    { name: pick(FIRST_F) + " " + pick(LAST), kind: "Mother", age: rnd(22, 40), rel: rnd(55, 90), alive: true },
-    { name: pick(FIRST_M) + " " + pick(LAST), kind: "Father", age: rnd(22, 45), rel: rnd(45, 90), alive: true },
-  ];
-  const born = pick(parents);
-  S = {
-    name, gender, difficulty,
-    age: 0,
-    alive: true,
-    stats: {
-      health: clamp(base[difficulty] + rnd(15, 40)),
-      happiness: clamp(base[difficulty] + rnd(20, 45)),
-      smarts: clamp(rnd(25, 70)),
-      looks: clamp(rnd(20, 80)),
-    },
-    money: 0,
-    job: null,
-    jobYears: 0,
-    education: "None",
-    school: null,
-    collegeMajor: null,
-    yearsInCollege: 0,
-    spouse: null,
-    relationships: parents,
-    log: [],
-    used: {},
-    cause: "",
-  };
-  addLog(`You were born a ${gender.toLowerCase()} in a ${difficulty === "easy" ? "wealthy" : difficulty === "hard" ? "struggling" : "middle-class"} family. ${born.kind === "Mother" ? "Your mother" : "Your father"} ${born.name} shed tears of joy.`, "special");
-}
+function changeStat(key, amount) { S.stats[key] = clamp(S.stats[key] + amount); }
+function addMoney(amount) { S.money = Math.max(0, S.money + amount); }
 
-/* ============================================================
-   Logging
-============================================================ */
-function addLog(text, type = "neutral") {
-  S.log.push({ age: S.age, text, type });
-  const box = $("log-box");
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function logStory(text) {
+  if (!S) return;
+  S.log.push({ age: Math.floor(S.age), text });
+  const box = $("log-entries");
   const div = document.createElement("div");
-  div.className = "entry " + (type === "neutral" ? "" : type);
-  div.innerHTML = `<span class="age-tag">${S.age}y</span>${escapeHtml(text)}`;
+  div.className = "le";
+  div.innerHTML = `<span>${Math.floor(S.age)}y</span>${escapeHtml(text)}`;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
-function escapeHtml(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function changeStat(key, amount) {
-  S.stats[key] = clamp(S.stats[key] + amount);
-}
-function addMoney(amount) {
-  S.money = Math.max(0, S.money + amount);
+
+function toast(text, type = "") {
+  const box = $("toasts");
+  const div = document.createElement("div");
+  div.className = "toast " + type;
+  div.textContent = text;
+  box.appendChild(div);
+  setTimeout(() => div.classList.add("fade"), 3600);
+  setTimeout(() => div.remove(), 4300);
+  while (box.children.length > 5) box.firstChild.remove();
+  logStory(text);
 }
 
 /* ============================================================
-   Rendering
+   Three.js setup
 ============================================================ */
-function renderAll() {
-  if (!S || !S.alive) return;
-  $("hud-name").textContent = S.name;
-  $("hud-sub").textContent = `${S.education === "None" ? "" : S.education + " · "}${S.job ? S.job.title : "Unemployed"} · ${S.difficulty} mode`;
-  $("hud-age").textContent = "Age " + S.age;
-  $("hud-money").textContent = fmtMoney(S.money);
-  $("hud-job").textContent = S.job ? `${S.job.title} · ${S.job.level > 0 ? "Lvl " + (S.job.level + 1) : "Junior"}` : "Unemployed";
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
 
-  const statsBox = $("stats-box");
-  statsBox.innerHTML = "";
-  for (const [key, label] of [["health","Health"],["happiness","Happiness"],["smarts","Smarts"],["looks","Looks"]]) {
-    const v = Math.round(S.stats[key]);
-    statsBox.innerHTML += `
-      <div class="stat">
-        <div class="row"><span>${label}</span><span class="val">${v}</span></div>
-        <div class="bar ${key}"><div style="width:${v}%"></div></div>
-      </div>`;
-  }
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+const clock3 = new THREE.Clock();
 
-  const relBox = $("rel-box");
-  relBox.innerHTML = "";
-  const alive = S.relationships.filter(r => r.alive);
-  if (!alive.length) relBox.innerHTML = `<div class="empty">No one is left in your life.</div>`;
-  alive.forEach(r => {
-    relBox.innerHTML += `
-      <div class="rel">
-        <div class="row"><span class="rel-name">${escapeHtml(r.name)}</span><span class="rel-kind">${r.kind}, ${r.age}y</span></div>
-        <div class="bar happiness"><div style="width:${Math.max(0, Math.min(100, r.rel))}%"></div></div>
-      </div>`;
-  });
-  const dead = S.relationships.filter(r => !r.alive).length;
-  if (dead) relBox.innerHTML += `<div class="rel-dead" style="margin-top:6px;">${dead} loved one${dead > 1 ? "s" : ""} passed away.</div>`;
+const SKY_DAY = new THREE.Color(0x87ceeb);
+const SKY_NIGHT = new THREE.Color(0x0a0e24);
+scene.background = SKY_NIGHT.clone();
+scene.fog = new THREE.Fog(SKY_NIGHT.clone(), 70, 240);
 
-  renderActions();
+const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x3a4a2a, 0.5);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d9, 0.8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -90; sun.shadow.camera.right = 90;
+sun.shadow.camera.top = 90; sun.shadow.camera.bottom = -90;
+sun.shadow.camera.far = 300;
+scene.add(sun);
+scene.add(sun.target);
+
+/* ============================================================
+   World building
+============================================================ */
+const colliders = [];
+const interactables = [];
+const lamps = [];
+const npcList = [];
+
+function makeSignTexture(text, bg) {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 8; g.strokeRect(8, 8, 496, 112);
+  g.fillStyle = "#ffffff";
+  g.font = "bold 64px 'Segoe UI', sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 256, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
-function renderActions() {
-  const box = $("actions-box");
+function addCollider(x, z, w, d) {
+  colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+}
+
+function addBuilding(def) {
+  const { x, z, w, d, h, color, name, roofColor } = def;
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  body.position.y = h / 2;
+  body.castShadow = true; body.receiveShadow = true;
+  group.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.7, d + 0.8),
+    new THREE.MeshLambertMaterial({ color: roofColor || 0x3a3f55 }));
+  roof.position.y = h + 0.35;
+  roof.castShadow = true;
+  group.add(roof);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), new THREE.MeshLambertMaterial({ color: 0x22283f }));
+  door.position.set(0, 1.3, d / 2 + 0.02);
+  group.add(door);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.min(w * 0.8, 9), Math.min(w * 0.8, 9) / 4),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(name, "#2b3352") }));
+  sign.position.set(0, Math.min(h - 1.2, 4.2), d / 2 + 0.06);
+  group.add(sign);
+  if (h > 14) {
+    for (let wy = 3; wy < h - 2; wy += 3) {
+      for (let wx = -w / 2 + 2; wx <= w / 2 - 2; wx += 3) {
+        for (const wz of [d / 2 + 0.03, -d / 2 - 0.03]) {
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5),
+            new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+          win.position.set(wx, wy, wz);
+          if (wz < 0) win.rotation.y = Math.PI;
+          group.add(win);
+        }
+      }
+    }
+  }
+  group.position.set(x, 0, z);
+  scene.add(group);
+  addCollider(x, z, w, d);
+  interactables.push({ id: def.id, name, x, z, radius: Math.max(w, d) / 2 + 4 });
+}
+
+function addTree(x, z, scale = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * scale, 0.35 * scale, 2 * scale),
+    new THREE.MeshLambertMaterial({ color: 0x6b4a2f }));
+  trunk.position.y = scale;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4 * scale, 0),
+    new THREE.MeshLambertMaterial({ color: pick([0x3f9b4f, 0x2f8b45, 0x4fae57]) }));
+  leaf.position.y = 2.6 * scale;
+  leaf.castShadow = true;
+  g.add(leaf);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  colliders.push({ minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 });
+}
+
+function addLamp(x, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4),
+    new THREE.MeshLambertMaterial({ color: 0x333a4f }));
+  pole.position.y = 2.2; pole.castShadow = true;
+  g.add(pole);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+  bulb.position.y = 4.5;
+  g.add(bulb);
+  const light = new THREE.PointLight(0xffd88a, 0, 14);
+  light.position.y = 4.4;
+  g.add(light);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  lamps.push({ bulb, light });
+}
+
+function makeCharacter(shirtColor, skinColor, pantsColor) {
+  const g = new THREE.Group();
+  const skin = new THREE.MeshLambertMaterial({ color: skinColor });
+  const shirt = new THREE.MeshLambertMaterial({ color: shirtColor });
+  const pants = new THREE.MeshLambertMaterial({ color: pantsColor });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.32), shirt);
+  torso.position.y = 1.05; torso.castShadow = true;
+  g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), skin);
+  head.position.y = 1.7; head.castShadow = true;
+  g.add(head);
+  const armGeo = new THREE.BoxGeometry(0.16, 0.65, 0.16);
+  const armL = new THREE.Mesh(armGeo, skin);
+  armL.position.set(-0.38, 1.08, 0); armL.castShadow = true;
+  const armR = new THREE.Mesh(armGeo, skin);
+  armR.position.set(0.38, 1.08, 0); armR.castShadow = true;
+  g.add(armL, armR);
+  const legGeo = new THREE.BoxGeometry(0.2, 0.7, 0.2);
+  const legL = new THREE.Mesh(legGeo, pants);
+  legL.position.set(-0.15, 0.35, 0); legL.castShadow = true;
+  const legR = new THREE.Mesh(legGeo, pants);
+  legR.position.set(0.15, 0.35, 0); legR.castShadow = true;
+  g.add(legL, legR);
+  return { group: g, armL, armR, legL, legR };
+}
+
+function buildWorld() {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: 0x4d8f4d }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const roadMat = new THREE.MeshLambertMaterial({ color: 0x2e3140 });
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(200, 10), roadMat);
+  road.rotation.x = -Math.PI / 2; road.position.y = 0.02;
+  road.receiveShadow = true;
+  scene.add(road);
+  const road2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 90), roadMat);
+  road2.rotation.x = -Math.PI / 2; road2.position.set(0, 0.02, -42);
+  road2.receiveShadow = true;
+  scene.add(road2);
+
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshLambertMaterial({ color: 0x8b8f9c }));
+  plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.03, 0);
+  plaza.receiveShadow = true;
+  scene.add(plaza);
+  const fountain = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3, 0.9, 20), new THREE.MeshLambertMaterial({ color: 0x9aa0b0 }));
+  fountain.position.set(0, 0.45, 0); fountain.castShadow = true;
+  scene.add(fountain);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.2, 20), new THREE.MeshLambertMaterial({ color: 0x3f9fd8 }));
+  water.position.set(0, 0.85, 0);
+  scene.add(water);
+  colliders.push({ minX: -3, maxX: 3, minZ: -3, maxZ: 3 });
+
+  addBuilding({ id: "home", x: 14, z: -26, w: 13, d: 11, h: 7, color: 0xd9a066, roofColor: 0x8a4b32, name: "HOME" });
+  addBuilding({ id: "office", x: 48, z: -30, w: 16, d: 14, h: 26, color: 0x5b6480, roofColor: 0x2c3145, name: "OFFICE" });
+  addBuilding({ id: "salon", x: 80, z: -24, w: 10, d: 10, h: 6, color: 0xd566e0, roofColor: 0x7a3385, name: "SALON" });
+  addBuilding({ id: "hospital", x: -34, z: -28, w: 18, d: 13, h: 13, color: 0xe8e8f0, roofColor: 0xb9becd, name: "HOSPITAL" });
+  addBuilding({ id: "school", x: -60, z: 26, w: 24, d: 15, h: 10, color: 0x7aa5e0, roofColor: 0x3d5a85, name: "SCHOOL" });
+  addBuilding({ id: "gym", x: -12, z: 27, w: 14, d: 12, h: 8, color: 0xe06666, roofColor: 0x7d3434, name: "GYM" });
+  addBuilding({ id: "cafe", x: 22, z: 25, w: 12, d: 10, h: 6.5, color: 0xe09f66, roofColor: 0x8a5a32, name: "CAFE" });
+
+  for (let i = -90; i <= 90; i += 15) {
+    if (Math.abs(i) > 8) { addLamp(i, 6.5); addLamp(i, -6.5); }
+  }
+  addTree(-80, 18, 1.3); addTree(-84, 32, 1); addTree(-74, 36, 1.2);
+  addTree(-88, 12, 0.9); addTree(-70, 16, 1.1);
+  addTree(90, 30, 1.2); addTree(84, 40, 1); addTree(92, 16, 0.9);
+  addTree(10, 12, 0.8); addTree(-25, 12, 0.9); addTree(60, 12, 0.8);
+  addTree(-95, -14, 1.1); addTree(95, -14, 1.1);
+  addTree(34, -10, 0.9); addTree(-70, -12, 1);
+
+  for (let i = 0; i < 9; i++) {
+    const npc = makeCharacter(
+      pick([0xe07850, 0x5078e0, 0x50b070, 0xc060c0, 0xe0c050, 0x60c0c0]),
+      pick([0xf1c7a3, 0xd9a06b, 0xa9744a, 0x7a4f2e]),
+      pick([0x2c3145, 0x4a4f66, 0x5a4a3a])
+    );
+    npc.group.position.set(rnd(-80, 80), 0, pick([-1, 1]) * rnd(8, 14));
+    npc.group.rotation.y = rnd(0, 628) / 100;
+    npc.target = { x: rnd(-85, 85), z: pick([-1, 1]) * rnd(8, 16) };
+    npc.speed = rnd(12, 22) / 10;
+    npc.phase = Math.random() * 10;
+    scene.add(npc.group);
+    npcList.push(npc);
+  }
+}
+buildWorld();
+
+/* ============================================================
+   Player, camera, input
+============================================================ */
+const player = makeCharacter(0x6c8cff, 0xf1c7a3, 0x2c3145);
+player.group.position.set(6, 0, -14);
+scene.add(player.group);
+
+let camYaw = Math.PI, camPitch = 0.35, camDist = 8;
+let walkPhase = 0, yVel = 0;
+const keys = {};
+let nearInteract = null;
+
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === "e") tryInteract();
+  if (k === "t" && started && !modalOpen) $("log-panel").classList.toggle("on");
+  if (k === "escape" && modalOpen && choiceDismissable) closeModal();
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+let dragging = false, lastX = 0, lastY = 0;
+renderer.domElement.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+addEventListener("pointerup", () => dragging = false);
+addEventListener("pointermove", e => {
+  if (!dragging) return;
+  camYaw -= (e.clientX - lastX) * 0.005;
+  camPitch = clamp(camPitch + (e.clientY - lastY) * 0.004, 0.05, 1.25);
+  lastX = e.clientX; lastY = e.clientY;
+});
+addEventListener("wheel", e => { camDist = clamp(camDist + e.deltaY * 0.01, 4, 16); });
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function movePlayer(dt) {
+  const speed = keys["shift"] ? 11 : 6;
+  let mx = 0, mz = 0;
+  const fX = -Math.sin(camYaw), fZ = -Math.cos(camYaw);
+  const rX = Math.cos(camYaw), rZ = -Math.sin(camYaw);
+  if (keys["w"]) { mx += fX; mz += fZ; }
+  if (keys["s"]) { mx -= fX; mz -= fZ; }
+  if (keys["d"]) { mx += rX; mz += rZ; }
+  if (keys["a"]) { mx -= rX; mz -= rZ; }
+  const len = Math.hypot(mx, mz);
+  const p = player.group.position;
+
+  if (len > 0) {
+    mx /= len; mz /= len;
+    p.x += mx * speed * dt;
+    p.z += mz * speed * dt;
+    const targetYaw = Math.atan2(mx, mz);
+    let dy = targetYaw - player.group.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    player.group.rotation.y += dy * Math.min(1, dt * 12);
+    walkPhase += dt * (keys["shift"] ? 13 : 8);
+  } else {
+    walkPhase *= 0.8;
+  }
+
+  if (keys[" "] && p.y <= 0.001) yVel = 6.5;
+  yVel -= 18 * dt;
+  p.y = Math.max(0, p.y + yVel * dt);
+  if (p.y === 0) yVel = 0;
+
+  p.x = clamp(p.x, -105, 105);
+  p.z = clamp(p.z, -105, 105);
+  for (const c of colliders) {
+    const r = 0.55;
+    const cx = clamp(p.x, c.minX, c.maxX), cz = clamp(p.z, c.minZ, c.maxZ);
+    const dx = p.x - cx, dz = p.z - cz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      if (d2 < 1e-6) {
+        const dl = p.x - c.minX, dr = c.maxX - p.x, dtp = p.z - c.minZ, db = c.maxZ - p.z;
+        const m = Math.min(dl, dr, dtp, db);
+        if (m === dl) p.x = c.minX - r; else if (m === dr) p.x = c.maxX + r;
+        else if (m === dtp) p.z = c.minZ - r; else p.z = c.maxZ + r;
+      } else {
+        const d = Math.sqrt(d2);
+        p.x = cx + dx / d * r;
+        p.z = cz + dz / d * r;
+      }
+    }
+  }
+
+  const swing = Math.sin(walkPhase) * (len > 0 ? 0.55 : 0);
+  player.armL.rotation.x = swing;
+  player.armR.rotation.x = -swing;
+  player.legL.rotation.x = -swing * 0.9;
+  player.legR.rotation.x = swing * 0.9;
+  player.group.position.y = p.y + Math.abs(Math.sin(walkPhase)) * 0.05;
+
+  const camTarget = new THREE.Vector3(p.x, p.y + 1.7, p.z);
+  const off = new THREE.Vector3(
+    Math.sin(camYaw) * Math.cos(camPitch),
+    Math.sin(camPitch),
+    Math.cos(camYaw) * Math.cos(camPitch)
+  ).multiplyScalar(camDist);
+  camera.position.lerp(camTarget.clone().add(off), 1 - Math.pow(0.0001, dt));
+  camera.lookAt(camTarget);
+}
+
+function updateNPCs(dt) {
+  for (const npc of npcList) {
+    const dx = npc.target.x - npc.group.position.x;
+    const dz = npc.target.z - npc.group.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.8) {
+      npc.target = { x: rnd(-85, 85), z: pick([-1, 1]) * rnd(8, 16) };
+    } else {
+      npc.group.position.x += dx / d * npc.speed * dt;
+      npc.group.position.z += dz / d * npc.speed * dt;
+      const ty = Math.atan2(dx, dz);
+      let dyaw = ty - npc.group.rotation.y;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      npc.group.rotation.y += dyaw * Math.min(1, dt * 6);
+      npc.phase += dt * 7;
+      const sw = Math.sin(npc.phase) * 0.5;
+      npc.armL.rotation.x = sw; npc.armR.rotation.x = -sw;
+      npc.legL.rotation.x = -sw * 0.9; npc.legR.rotation.x = sw * 0.9;
+    }
+  }
+}
+
+function updateDayNight() {
+  const h = S ? S.hour : 12;
+  const daylight = clamp(Math.sin((h - 6) / 12 * Math.PI), 0, 1);
+  const sky = SKY_NIGHT.clone().lerp(SKY_DAY, daylight);
+  scene.background = sky;
+  scene.fog.color = sky;
+  sun.intensity = 0.15 + daylight * 0.95;
+  const ang = (h - 6) / 24 * Math.PI * 2;
+  sun.position.set(Math.cos(ang) * 90, Math.max(8, Math.sin(ang) * 100), 45);
+  hemi.intensity = 0.25 + daylight * 0.4;
+  for (const l of lamps) {
+    const on = daylight < 0.25;
+    l.bulb.material.color.setHex(on ? 0xffe9a8 : 0x8a8f9f);
+    l.light.intensity = on ? 1.4 : 0;
+  }
+}
+
+/* ============================================================
+   HUD & interaction
+============================================================ */
+function updateHUD() {
+  if (!S) return;
+  $("who").textContent = S.name;
+  $("sub").textContent = `${S.education} · ${S.job ? S.job.title : "Unemployed"}`;
+  for (const k of ["health", "happiness", "smarts", "looks"]) {
+    const v = Math.round(S.stats[k]);
+    $("v-" + k).textContent = v;
+    $("b-" + k).style.width = v + "%";
+  }
+  $("money-line").textContent = fmtMoney(S.money);
+  const hh = Math.floor(S.hour), mm = Math.floor((S.hour - hh) * 60);
+  $("clock-time").textContent = `${hh}:${mm.toString().padStart(2, "0")}`;
+  $("clock-date").textContent = `Day ${S.day} · Age ${Math.floor(S.age)}`;
+}
+
+function checkPrompt() {
+  const p = player.group.position;
+  let best = null, bestD = 1e9;
+  for (const it of interactables) {
+    const d = Math.hypot(p.x - it.x, p.z - it.z);
+    if (d < it.radius && d < bestD) { best = it; bestD = d; }
+  }
+  nearInteract = best;
+  const prompt = $("prompt");
+  if (best && !modalOpen) {
+    prompt.classList.add("on");
+    $("prompt-text").textContent = best.name;
+  } else {
+    prompt.classList.remove("on");
+  }
+}
+
+function tryInteract() {
+  if (!started || modalOpen || !nearInteract) return;
+  openBuilding(nearInteract.id);
+}
+
+/* ============================================================
+   Modals
+============================================================ */
+function openModal() { modalOpen = true; }
+function closeModal() {
+  modalOpen = false;
+  choiceDismissable = false;
+  $("choice-overlay").classList.remove("on");
+}
+function showChoice(title, text, options, dismissable = false) {
+  openModal();
+  choiceDismissable = dismissable;
+  $("choice-title").textContent = title;
+  $("choice-text").textContent = text;
+  const box = $("choice-list");
   box.innerHTML = "";
-  const actions = getAvailableActions();
-  actions.forEach(a => {
-    const used = S.used[a.id] || false;
-    const affordable = !a.cost || S.money >= a.cost;
+  options.forEach(opt => {
     const btn = document.createElement("button");
-    btn.className = "btn-act";
-    btn.disabled = used || !affordable;
-    btn.innerHTML = `${a.icon} ${a.label}<span class="cost ${a.cost ? "" : "free"}">${a.cost ? fmtMoney(a.cost) : "Free"}</span>`;
-    btn.onclick = () => { if (S.used[a.id]) return; S.used[a.id] = true; a.run(); renderAll(); };
+    btn.className = "choice-btn";
+    btn.innerHTML = `${opt.label}${opt.sub ? `<small>${opt.sub}</small>` : ""}`;
+    btn.onclick = () => { closeModal(); opt.run(); updateHUD(); };
     box.appendChild(btn);
   });
+  $("choice-overlay").classList.add("on");
+}
+
+function oncePerDay(id) {
+  if (S.usedToday[id]) return false;
+  S.usedToday[id] = true;
+  return true;
 }
 
 /* ============================================================
-   Actions
+   Building interactions
 ============================================================ */
-function getAvailableActions() {
-  const list = [];
-  const a = S.age;
+function openBuilding(id) {
+  const opts = [];
+  switch (id) {
+    case "home":
+      opts.push({ label: "🛏️ Sleep until tomorrow", sub: "Skip ahead a day, restore energy", run: () => {
+        changeStat("health", 6);
+        toast("You slept deeply and woke up refreshed.", "good");
+        advanceDay();
+        S.hour = 7;
+      }});
+      opts.push({ label: "🛋️ Relax at home", sub: "Free · +happiness", run: () => {
+        if (!oncePerDay("relax")) return toast("You already relaxed today.");
+        changeStat("happiness", rnd(3, 6));
+        toast("You lounged on the couch and watched TV. Cozy.", "good");
+      }});
+      if (S.spouse) opts.push({ label: "👶 Try for a baby", sub: "With " + S.spouse.name.split(" ")[0], run: () => {
+        if (!oncePerDay("baby")) return toast("You already tried today.");
+        if (S.relationships.filter(r => r.kind === "Child").length >= 4) return toast("Your house is full enough!");
+        if (chance(45)) {
+          const g = chance(50) ? "Male" : "Female";
+          const baby = { name: pick(g === "Male" ? FIRST_M : FIRST_F) + " " + S.name.split(" ").pop(), kind: "Child", age: 0, rel: 100, alive: true };
+          S.relationships.push(baby);
+          changeStat("happiness", rnd(10, 18));
+          toast(`A baby was born! Welcome to the world, ${baby.name}. 👶`, "special");
+        } else {
+          changeStat("happiness", -2);
+          toast("No luck this time. You'll keep trying.", "bad");
+        }
+      }});
+      break;
 
-  if (a < 4) return list;
-
-  list.push({ id: "gym", icon: "🏋️", label: "Hit the Gym", cost: 0, run: () => {
-    changeStat("health", rnd(3, 8));
-    if (a >= 16) changeStat("looks", rnd(0, 3));
-    addLog("You worked up a good sweat at the gym. You feel stronger.", "good");
-  }});
-
-  list.push({ id: "read", icon: "📚", label: "Read a Book", cost: 0, run: () => {
-    changeStat("smarts", rnd(2, 6));
-    addLog(`You read ${pick(["a fantasy novel","a science book","a biography","a book on philosophy","a mystery thriller"])} and learned something new.`, "good");
-  }});
-
-  list.push({ id: "meditate", icon: "🧘", label: "Meditate", cost: 0, run: () => {
-    changeStat("happiness", rnd(3, 7));
-    addLog("You meditated and cleared your mind. Inner peace achieved.", "good");
-  }});
-
-  if (a >= 6) list.push({ id: "doctor", icon: "🩺", label: "See a Doctor", cost: 120, run: () => {
-    const heal = S.stats.health < 50 ? rnd(8, 15) : rnd(3, 6);
-    changeStat("health", heal);
-    addLog("The doctor gave you a checkup and some good advice. You feel healthier.", "good");
-  }});
-
-  if (a >= 8) list.push({ id: "spa", icon: "💅", label: "Salon & Spa", cost: 80, run: () => {
-    changeStat("looks", rnd(3, 8));
-    changeStat("happiness", 2);
-    addLog("You treated yourself at the salon. Looking sharp!", "good");
-  }});
-
-  const friend = S.relationships.find(r => r.alive && r.kind === "Friend");
-  if (a >= 5 && friend) list.push({ id: "hangout", icon: "🎮", label: `Hang with ${friend.name.split(" ")[0]}`, cost: 0, run: () => {
-    friend.rel = clamp(friend.rel + rnd(6, 12));
-    changeStat("happiness", rnd(3, 7));
-    addLog(`You spent the day with your friend ${friend.name}. Good times.`, "good");
-  }});
-
-  const family = S.relationships.find(r => r.alive && r.kind !== "Friend" && r.kind !== "Partner" && r.kind !== "Spouse");
-  if (family && a >= 5) list.push({ id: "family", icon: "🏠", label: `Time with ${family.kind}`, cost: 0, run: () => {
-    family.rel = clamp(family.rel + rnd(5, 10));
-    changeStat("happiness", rnd(2, 5));
-    addLog(`You spent quality time with your ${family.kind.toLowerCase()}, ${family.name}.`, "good");
-  }});
-
-  if (a >= 16 && !S.spouse) list.push({ id: "love", icon: "💘", label: "Look for Love", cost: 0, run: () => {
-    const successChance = 20 + S.stats.looks * 0.3 + S.stats.happiness * 0.15;
-    if (chance(successChance)) {
-      const p = {
-        name: (S.gender === "Male" ? pick(FIRST_F) : pick(FIRST_M)) + " " + pick(LAST),
-        kind: "Partner", age: Math.max(16, S.age + rnd(-6, 6)), rel: rnd(55, 80), alive: true,
-      };
-      S.relationships.push(p);
-      S.spouse = p;
-      changeStat("happiness", rnd(8, 15));
-      addLog(`You started dating ${p.name}! You couldn't stop smiling all week.`, "special");
-    } else {
-      changeStat("happiness", -4);
-      addLog("You went looking for love but struck out. Better luck next year.", "bad");
-    }
-  }});
-
-  if (S.spouse && S.age >= 20 && S.relationships.filter(r => r.alive && r.kind === "Child").length < 4) {
-    list.push({ id: "baby", icon: "👶", label: "Try for a Baby", cost: 0, run: () => {
-      if (chance(45)) {
-        const g = chance(50) ? "Male" : "Female";
-        const baby = { name: pick(g === "Male" ? FIRST_M : FIRST_F) + " " + S.name.split(" ").pop(), kind: "Child", age: 0, rel: 100, alive: true };
-        S.relationships.push(baby);
-        changeStat("happiness", rnd(10, 18));
-        addLog(`A baby was born! You and ${S.spouse.name.split(" ")[0]} welcomed a ${g.toLowerCase()} child, ${baby.name}.`, "special");
-      } else {
-        changeStat("happiness", -3);
-        addLog("You and your partner tried for a baby, but no luck this year.", "bad");
+    case "school":
+      if (Math.floor(S.age) >= 5 && Math.floor(S.age) <= 17) {
+        opts.push({ label: "📚 Attend class", sub: "Free · +smarts", run: () => {
+          if (!oncePerDay("class")) return toast("You already went to class today.");
+          changeStat("smarts", rnd(2, 5));
+          if (chance(25)) changeStat("happiness", -2);
+          toast(chance(50) ? "Class was interesting. You learned something new." : "Boring lesson, but you took good notes.", "good");
+        }});
       }
-    }});
+      if (S.school === "College" || S.school === "Trade School") {
+        opts.push({ label: "🎓 Attend lecture", sub: "Counts toward your degree · +smarts", run: () => {
+          if (!oncePerDay("lecture")) return toast("No lectures left today.");
+          changeStat("smarts", rnd(3, 6));
+          toast("You sat through another lecture toward your degree.", "good");
+        }});
+      }
+      if (!opts.length) {
+        opts.push({ label: "🏫 Visit the old school", sub: "Nostalgia trip", run: () => {
+          changeStat("happiness", 2);
+          toast("You walked past your old classrooms. Memories.", "special");
+        }});
+      }
+      break;
+
+    case "office":
+      if (!S.job) {
+        opts.push({ label: "💼 Browse job listings", sub: "Find work that fits your skills", run: openJobModal });
+      } else {
+        opts.push({ label: "💼 Work a shift", sub: "Earn a day's pay", run: () => {
+          if (!oncePerDay("shift")) return toast("You already worked today. Don't burn out.");
+          const pay = S.job.salary / 5;
+          addMoney(pay);
+          S.jobShifts++;
+          changeStat("happiness", -1);
+          changeStat("health", -1);
+          toast(`Shift done. +${fmtMoney(pay)} earned.`, "money");
+        }});
+        opts.push({ label: "📈 Ask about a promotion", sub: "Based on shifts worked & smarts", run: () => {
+          if (!oncePerDay("promo")) return toast("HR is tired of seeing you. Try tomorrow.");
+          const promoChance = clamp(2 + S.jobShifts * 1.2 + S.stats.smarts * 0.2, 2, 70);
+          if (chance(promoChance)) {
+            S.job.level++;
+            S.job.salary = Math.round(S.job.salary * 1.3);
+            S.jobShifts = 0;
+            changeStat("happiness", 6);
+            toast(`PROMOTED! You're now a Level ${S.job.level + 1} ${S.job.title}. ${fmtMoney(S.job.salary)}/yr! 📈`, "money");
+          } else {
+            toast("Your boss said \"keep at it\". Not yet.", "bad");
+          }
+        }});
+        opts.push({ label: "👋 Quit your job", sub: "Freedom, no income", run: () => {
+          toast(`You quit your job as a ${S.job.title}. Brave.`, "special");
+          S.job = null;
+          S.jobShifts = 0;
+        }});
+      }
+      break;
+
+    case "gym":
+      opts.push({ label: "🏋️ Work out", sub: "Free · +health", run: () => {
+        if (!oncePerDay("gym")) return toast("Your muscles need rest. Come back tomorrow.");
+        changeStat("health", rnd(3, 6));
+        if (Math.floor(S.age) >= 16) changeStat("looks", rnd(0, 2));
+        toast("Great workout! You feel stronger.", "good");
+      }});
+      break;
+
+    case "cafe": {
+      opts.push({ label: "☕ Buy a coffee", sub: "$5 · +happiness", run: () => {
+        if (S.money < 5) return toast("You can't afford coffee. Rough times.", "bad");
+        if (!oncePerDay("coffee")) return toast("You've had enough caffeine today.");
+        addMoney(-5);
+        changeStat("happiness", rnd(2, 5));
+        toast("Delicious coffee. The world feels right. ☕", "good");
+      }});
+      const friend = S.relationships.find(r => r.alive && r.kind === "Friend");
+      if (friend) opts.push({ label: `🙂 Catch up with ${friend.name.split(" ")[0]}`, sub: "Free · strengthens friendship", run: () => {
+        if (!oncePerDay("friend")) return toast("You already hung out today.");
+        friend.rel = clamp(friend.rel + rnd(5, 10));
+        changeStat("happiness", rnd(3, 6));
+        toast(`You and ${friend.name.split(" ")[0]} talked for hours. Good friend.`, "good");
+      }});
+      if (Math.floor(S.age) >= 16 && !S.spouse) opts.push({ label: "💘 Look for love", sub: "Based on looks & charm", run: () => {
+        if (!oncePerDay("love")) return toast("You already tried your luck today.");
+        const successChance = 18 + S.stats.looks * 0.3 + S.stats.happiness * 0.15;
+        if (chance(successChance)) {
+          const partner = {
+            name: (S.gender === "Male" ? pick(FIRST_F) : pick(FIRST_M)) + " " + pick(LAST),
+            kind: "Partner", age: Math.max(16, Math.floor(S.age) + rnd(-6, 6)), rel: rnd(55, 80), alive: true,
+          };
+          S.relationships.push(partner);
+          S.spouse = partner;
+          changeStat("happiness", rnd(8, 15));
+          toast(`You met someone! ${partner.name} gave you their number. 💘`, "special");
+        } else {
+          changeStat("happiness", -3);
+          toast("You struck up conversations, but no sparks today.", "bad");
+        }
+      }});
+      if (S.spouse) opts.push({ label: "🌹 Date night", sub: "$40 · strengthen your relationship", run: () => {
+        if (S.money < 40) return toast("You can't afford a date night right now.", "bad");
+        if (!oncePerDay("date")) return toast("One date per day, romantic.");
+        addMoney(-40);
+        S.spouse.rel = clamp(S.spouse.rel + rnd(7, 13));
+        changeStat("happiness", rnd(4, 8));
+        toast(`Lovely evening with ${S.spouse.name.split(" ")[0]}. The spark is alive. 🌹`, "good");
+      }});
+      if (S.spouse && S.spouse.kind === "Partner" && Math.floor(S.age) >= 18) opts.push({ label: "💍 Propose marriage", sub: "$5,000 for the ring", run: () => {
+        if (S.money < 5000) return toast(`You need ${fmtMoney(5000)} for a ring. Keep saving!`, "bad");
+        if (!oncePerDay("propose")) return toast("One proposal per day is already a lot.");
+        addMoney(-5000);
+        if (S.spouse.rel >= 60 && chance(55 + S.spouse.rel * 0.3)) {
+          S.spouse.kind = "Spouse";
+          changeStat("happiness", rnd(12, 22));
+          toast(`They said YES! You married ${S.spouse.name}! 💒`, "special");
+        } else {
+          S.spouse.rel = clamp(S.spouse.rel - 8);
+          toast("They said... they need time to think. The ring stays in your pocket.", "bad");
+        }
+      }});
+      break;
+    }
+
+    case "hospital":
+      opts.push({ label: "🩺 Get treatment", sub: "$120 · big health boost when you're weak", run: () => {
+        if (S.money < 120) return toast("Treatment costs $120 and you can't afford it.", "bad");
+        if (!oncePerDay("doctor")) return toast("You already saw the doctor today.");
+        addMoney(-120);
+        const heal = S.stats.health < 50 ? rnd(10, 18) : rnd(4, 7);
+        changeStat("health", heal);
+        toast("The doctors patched you up. You feel much better. 🩺", "good");
+      }});
+      break;
+
+    case "salon":
+      opts.push({ label: "💅 Full makeover", sub: "$60 · +looks", run: () => {
+        if (S.money < 60) return toast("A makeover costs $60. You're short.", "bad");
+        if (!oncePerDay("salon")) return toast("The stylist is fully booked today.");
+        addMoney(-60);
+        changeStat("looks", rnd(3, 7));
+        changeStat("happiness", 2);
+        toast("Fresh haircut, new style. Looking good! ✨", "good");
+      }});
+      break;
   }
 
-  if (S.spouse) list.push({ id: "date", icon: "🌹", label: "Date Night", cost: 60, run: () => {
-    S.spouse.rel = clamp(S.spouse.rel + rnd(8, 15));
-    changeStat("happiness", rnd(4, 9));
-    addLog(`You had a lovely date night with ${S.spouse.name.split(" ")[0]}. The spark is alive.`, "good");
-  }});
-
-  if (S.spouse && S.age >= 18) list.push({ id: "propose", icon: "💍", label: "Propose Marriage", cost: 5000, run: () => {
-    if (S.spouse.rel >= 60 && chance(60 + S.spouse.rel * 0.3)) {
-      S.spouse.kind = "Spouse";
-      changeStat("happiness", rnd(12, 22));
-      addLog(`You proposed to ${S.spouse.name} with a ring, and they said YES! You got married surrounded by friends and family. 💒`, "special");
-    } else {
-      S.spouse.rel = clamp(S.spouse.rel - 10);
-      addLog("You proposed... and got rejected. Awkward. You're still together, but things are tense.", "bad");
-    }
-  }});
-
-  if (a >= 14 && !S.job) list.push({ id: "findjob", icon: "💼", label: "Look for a Job", cost: 0, run: () => openJobModal() });
-
-  if (S.job) list.push({ id: "workhard", icon: "📈", label: "Work Harder", cost: 0, run: () => {
-    S.jobYears++;
-    const promoChance = 15 + S.stats.smarts * 0.25 + S.jobYears * 3;
-    if (chance(promoChance)) {
-      S.job.level++;
-      S.job.salary = Math.round(S.job.salary * 1.25);
-      changeStat("happiness", 5);
-      addLog(`Your hard work paid off! You were promoted to Level ${S.job.level + 1} ${S.job.title}. New salary: ${fmtMoney(S.job.salary)}.`, "money");
-    } else {
-      changeStat("happiness", -3);
-      changeStat("health", -2);
-      addLog("You worked overtime all year, but no promotion. Burnout is real.", "bad");
-    }
-  }});
-
-  list.push({ id: "lottery", icon: "🎰", label: "Buy Lottery Ticket", cost: 20, run: () => {
-    if (chance(1.5)) {
-      const win = rnd(5000, 250000);
-      addMoney(win);
-      changeStat("happiness", 20);
-      addLog(`JACKPOT!!! You won ${fmtMoney(win)} in the lottery! 🎉`, "money");
-    } else {
-      addLog("You bought a lottery ticket. It was not a winner. The dream lives on.", "bad");
-    }
-  }});
-
-  return list;
+  const titles = { home: "🏠 Home", school: "🏫 School", office: "🏢 Office", gym: "🏋️ Gym", cafe: "☕ Café", hospital: "🏥 Hospital", salon: "💅 Salon" };
+  showChoice(titles[id] || id, "What would you like to do?", opts, true);
 }
 
-/* ============================================================
-   Jobs
-============================================================ */
 function jobMeetsReq(job) {
   const r = job.req;
-  if (r.age && S.age < r.age) return false;
+  if (r.age && Math.floor(S.age) < r.age) return false;
   if (r.smarts && S.stats.smarts < r.smarts) return false;
   if (r.looks && S.stats.looks < r.looks) return false;
   if (r.edu && EDU_RANK[S.education] < EDU_RANK[r.edu]) return false;
@@ -565,419 +875,302 @@ function jobMeetsReq(job) {
 }
 
 function openJobModal() {
-  const box = $("modal-choices");
-  $("modal-title").textContent = "💼 Job Listings";
-  $("modal-text").textContent = "Jobs you qualify for based on your education, smarts and looks.";
-  box.innerHTML = "";
-  let any = false;
+  const options = [];
   JOB_LIST.forEach(job => {
-    if (!jobMeetsReq(job)) return;
     if (S.job && S.job.title === job.title) return;
-    any = true;
+    if (!jobMeetsReq(job)) return;
     const reqParts = [];
     if (job.req.edu) reqParts.push(job.req.edu);
     if (job.req.smarts) reqParts.push(`Smarts ${job.req.smarts}`);
     if (job.req.looks) reqParts.push(`Looks ${job.req.looks}`);
     if (job.req.age) reqParts.push(`Age ${job.req.age}+`);
-    const btn = document.createElement("button");
-    btn.className = "choice-btn";
-    btn.innerHTML = `<div class="row" style="display:flex;justify-content:space-between;"><span>${job.title} <small style="color:var(--money)">${fmtMoney(job.salary)}/yr</small></span></div><small>Requires: ${reqParts.join(", ") || "nothing"}</small>`;
-    btn.onclick = () => applyForJob(job);
-    box.appendChild(btn);
+    options.push({
+      label: `<span class="row"><span>${job.title}</span><span class="price">${fmtMoney(job.salary)}/yr</span></span>`,
+      sub: "Requires: " + (reqParts.join(", ") || "nothing"),
+      run: () => {
+        const base = 55 + S.stats.smarts * 0.25 + S.stats.looks * 0.1;
+        if (chance(clamp(base, 25, 95))) {
+          S.job = { title: job.title, salary: job.salary, level: 0 };
+          S.jobShifts = 0;
+          changeStat("happiness", 6);
+          toast(`You're hired as a ${job.title}! ${fmtMoney(job.salary)}/yr. 🎉`, "money");
+        } else {
+          changeStat("happiness", -4);
+          toast(`You interviewed for ${job.title} but didn't get it.`, "bad");
+        }
+      },
+    });
   });
-  if (!any) box.innerHTML = `<div class="empty">No jobs available for you right now. Get smarter or get educated.</div>`;
-  const close = document.createElement("button");
-  close.className = "choice-btn";
-  close.textContent = "Close";
-  close.onclick = closeModal;
-  box.appendChild(close);
-  openModal();
-}
-
-function applyForJob(job) {
-  closeModal();
-  const base = 55 + S.stats.smarts * 0.25 + S.stats.looks * 0.1;
-  if (chance(clamp(base, 25, 95))) {
-    S.job = { title: job.title, salary: job.salary, level: 0 };
-    S.jobYears = 0;
-    changeStat("happiness", 6);
-    addLog(`You landed a job as a ${job.title}, earning ${fmtMoney(job.salary)} per year! 🎉`, "money");
-  } else {
-    changeStat("happiness", -4);
-    addLog(`You interviewed for the ${job.title} position but didn't get the job.`, "bad");
-  }
-  renderAll();
+  if (!options.length) options.push({ label: "😕 No jobs available", sub: "Study at school or hit the gym to qualify", run: () => {} });
+  showChoice("💼 Job Listings", "Open positions you currently qualify for:", options, true);
 }
 
 /* ============================================================
-   Modal helpers
+   Time, days, birthdays, events, death
 ============================================================ */
-function openModal() { $("modal-back").classList.add("open"); }
-function closeModal() { $("modal-back").classList.remove("open"); }
-
-function showChoice(title, text, options) {
-  $("modal-title").textContent = title;
-  $("modal-text").textContent = text;
-  const box = $("modal-choices");
-  box.innerHTML = "";
-  options.forEach(opt => {
-    const btn = document.createElement("button");
-    btn.className = "choice-btn";
-    btn.innerHTML = `${opt.label}${opt.sub ? `<small>${opt.sub}</small>` : ""}`;
-    btn.onclick = () => { closeModal(); opt.run(); renderAll(); ageUpBtn.disabled = false; };
-    box.appendChild(btn);
-  });
-  openModal();
-  ageUpBtn.disabled = true;
-}
-
-/* ============================================================
-   Random events
-============================================================ */
-const EVENTS = [
-  /* ---------- Childhood ---------- */
-  { when: s => s.age >= 1 && s.age <= 3, weight: 3, run: () =>
-    addLog(pick(["You took your first wobbly steps!", "You said your first word: " + pick(["mama","dada","no","why"]) + ".", "You threw your food across the room. Classic baby behavior."]), "good") },
-  { when: s => s.age >= 3 && s.age <= 10, weight: 2, run: () => {
-    changeStat("happiness", rnd(3, 8));
-    addLog(`You got a new toy: ${pick(["a teddy bear","a toy car","building blocks","a action figure","a dollhouse"])}! Best day ever.`, "good");
-  }},
-  { when: s => s.age >= 6 && s.age <= 17, weight: 2, run: () => {
-    if (chance(50 + S.stats.smarts / 2)) {
-      changeStat("smarts", rnd(2, 5));
-      changeStat("happiness", 4);
-      addLog("You won the school spelling bee! Your teachers are impressed.", "good");
-    } else {
-      changeStat("happiness", -5);
-      addLog("You failed a big test at school. Better study harder.", "bad");
-    }
-  }},
-  { when: s => s.age >= 7 && s.age <= 16, weight: 2, run: () => {
-    if (chance(50)) {
-      const f = { name: pick(S.gender === "Male" ? FIRST_M : FIRST_F) + " " + pick(LAST), kind: "Friend", age: S.age + rnd(-1, 1), rel: rnd(50, 80), alive: true };
-      if (!S.relationships.some(r => r.name === f.name)) {
-        S.relationships.push(f);
-        changeStat("happiness", 6);
-        addLog(`You made a new friend at school: ${f.name}! You two are inseparable.`, "good");
-      }
-    } else {
-      changeStat("happiness", -6);
-      addLog("A kid at school picked on you today. You went home crying.", "bad");
-    }
-  }},
-  { when: s => s.age >= 10 && s.age <= 17, weight: 2, run: () => {
-    changeStat("looks", chance(50) ? rnd(1, 4) : -rnd(1, 4));
-    addLog("Your body is changing as you grow up. Puberty hits everyone differently.", "neutral");
-  }},
-  { when: s => s.age === 16, weight: 10, run: () => {
-    changeStat("happiness", 5);
-    addLog("You got your driver's license! Freedom smells like old car upholstery.", "special");
-  }},
-  { when: s => s.age >= 15 && s.age <= 18, weight: 2, run: () => {
-    const crushName = pick(S.gender === "Male" ? FIRST_F : FIRST_M);
-    if (chance(40 + S.stats.looks / 3)) {
-      changeStat("happiness", 10);
-      addLog(`Your crush ${crushName} said yes when you asked them out! You're over the moon.`, "special");
-    } else {
-      changeStat("happiness", -8);
-      addLog(`You asked out your crush ${crushName}... and got turned down in front of everyone. Ouch.`, "bad");
-    }
-  }},
-
-  /* ---------- Adult life ---------- */
-  { when: s => s.age >= 18, weight: 3, run: () => {
-    const cost = rnd(200, 2000);
-    if (S.money >= cost) {
-      addMoney(-cost);
-      addLog(`An unexpected expense hit you: ${pick(["car repairs","a dental bill","a broken phone","a parking fine"])} cost you ${fmtMoney(cost)}.`, "money");
-    } else {
-      changeStat("happiness", -4);
-      addLog(`You faced an unexpected expense of ${fmtMoney(cost)} but couldn't fully cover it. Stress levels rising.`, "bad");
-    }
-  }},
-  { when: s => s.age >= 18 && s.job, weight: 2, run: () => {
-    if (chance(70)) {
-      const bonus = Math.round(S.job.salary * (rnd(3, 12) / 100));
-      addMoney(bonus);
-      changeStat("happiness", 4);
-      addLog(`You received a ${fmtMoney(bonus)} performance bonus at work!`, "money");
-    } else {
-      changeStat("happiness", -5);
-      addLog("Your boss criticized your work in front of the whole team. Humiliating.", "bad");
-    }
-  }},
-  { when: s => s.age >= 20, weight: 2, run: () => {
-    showChoice("📈 Investment Opportunity", "A friend tells you about a hot startup seeking investors. It could double your money — or vanish overnight.", [
-      { label: "Invest $10,000", sub: "High risk, high reward", run: () => {
-        if (S.money < 10000) { addLog("You couldn't afford the investment. Opportunity missed.", "neutral"); return; }
-        addMoney(-10000);
-        if (chance(45)) { const w = rnd(15000, 45000); addMoney(w); addLog(`Your startup investment paid off big: +${fmtMoney(w)}! 🚀`, "money"); }
-        else addLog("The startup went under. Your $10,000 is gone into the void.", "bad");
-      }},
-      { label: "Politely Decline", sub: "Not worth the risk", run: () => addLog("You passed on the investment. Your friend's 'sure thing' later flopped. Bullet dodged.", "neutral") },
-    ]);
-  }},
-  { when: s => s.age >= 18, weight: 1, run: () => {
-    const found = rnd(10, 500);
-    addMoney(found);
-    addLog(`You found ${fmtMoney(found)} ${pick(["in an old jacket pocket","on the sidewalk","behind a couch cushion","in a library book"])}! Lucky day.`, "money");
-  }},
-  { when: s => s.age >= 25, weight: 2, run: () => {
-    changeStat("health", -rnd(1, 5));
-    addLog(`You caught ${pick(["a nasty flu","food poisoning","a bad cold","a stomach bug"])}. Being sick is the worst.`, "bad");
-  }},
-  { when: s => s.age >= 30, weight: 2, run: () => {
-    changeStat("smarts", 2);
-    addLog(`Years of experience taught you a thing or two about life. You feel wiser.`, "good");
-  }},
-  { when: s => s.age >= 40, weight: 2, run: () => {
-    changeStat("looks", -rnd(1, 3));
-    addLog("You noticed your first gray hairs in the mirror. Time is undefeated.", "neutral");
-  }},
-  { when: s => s.age >= 18 && s.age <= 60 && S.stats.health < 40, weight: 4, run: () => {
-    changeStat("health", -rnd(3, 8));
-    addLog("Your poor health is catching up with you. You should see a doctor.", "bad");
-  }},
-];
-
-/* ============================================================
-   Death & relationships
-============================================================ */
-function relativeDeathCheck() {
-  S.relationships.forEach(r => {
-    if (!r.alive) return;
-    r.age++;
-    if (r.kind === "Child") return;
-    let risk = 0;
-    if (r.age > 65) risk = (r.age - 65) * 1.6;
-    if (chance(risk)) {
-      r.alive = false;
-      changeStat("happiness", -rnd(10, 20));
-      addLog(`Your ${r.kind.toLowerCase()}, ${r.name}, passed away at age ${r.age}. 😢`, "bad");
-    }
-  });
-}
-
-function spouseCheck() {
-  if (!S.spouse) return;
-  if (!S.spouse.alive) { S.spouse = null; return; }
-  S.spouse.rel = clamp(S.spouse.rel - 3);
-  if (S.spouse.rel < 15 && chance(30)) {
-    const married = S.spouse.kind === "Spouse";
-    addLog(married
-      ? `${S.spouse.name.split(" ")[0]} filed for divorce. The marriage is over. 💔`
-      : `${S.spouse.name.split(" ")[0]} broke up with you. It hurts. 💔`, "bad");
-    S.spouse.kind = married ? "Ex-Spouse" : "Ex-Partner";
-    changeStat("happiness", married ? -20 : -12);
-    if (married) {
-      const cost = Math.min(S.money, Math.round(S.money * 0.4));
-      addMoney(-cost);
-      if (cost > 0) addLog(`The divorce settlement cost you ${fmtMoney(cost)}.`, "money");
-    }
-    S.spouse = null;
+function updateTime(dt) {
+  S.hour += dt * (24 / DAY_SECONDS);
+  if (S.hour >= 24) {
+    S.hour -= 24;
+    advanceDay();
   }
 }
 
-function checkDeath(cause) {
-  S.alive = false;
-  S.cause = cause;
-  gameOver();
+function advanceDay() {
+  S.day++;
+  S.usedToday = {};
+  if (Math.floor(S.age) >= 18) {
+    addMoney(-30);
+  } else if (Math.floor(S.age) < 16) {
+    addMoney(10);
+  }
+  if (Math.floor(S.age) >= 45) changeStat("health", -rnd(0, 1));
+  if ((S.day - 1) % DAYS_PER_YEAR === 0 && S.day > 1) birthday();
 }
 
-/* ============================================================
-   Yearly tick
-============================================================ */
-function ageUp() {
-  if (!S.alive) return;
-  S.age++;
-  S.used = {};
-  $("btn-age").disabled = false;
+function birthday() {
+  S.age = (S.day - 1) / DAYS_PER_YEAR;
+  const a = Math.floor(S.age);
 
-  /* -- natural drift -- */
-  if (S.age > 30) changeStat("looks", -rnd(0, 2));
-  if (S.age > 45) changeStat("health", -rnd(0, 2));
-  if (S.age > 70) changeStat("health", -rnd(1, 4));
+  if (a >= 30) changeStat("looks", -rnd(0, 2));
+  if (a >= 50) changeStat("health", -rnd(0, 2));
 
-  /* -- education milestones -- */
-  if (S.age === 5 && S.education === "None") {
-    S.education = "Elementary";
-    addLog("You started elementary school. Big backpack, bigger world.", "special");
-  } else if (S.age === 12) {
-    S.education = "Middle School";
-    addLog("You started middle school. Lockers, hormones and drama.", "special");
-  } else if (S.age === 14) {
-    S.education = "High School";
-    addLog("You started high school. Four years of chaos begin.", "special");
-  } else if (S.age === 18 && S.education === "High School") {
-    graduateHighSchool();
-    return;
+  if (a === 5) { S.education = "Elementary"; toast("School started! First day of elementary school. 🏫", "special"); }
+  if (a === 12) { S.education = "Middle School"; toast("Middle school begins. Lockers and drama.", "special"); }
+  if (a === 14) { S.education = "High School"; toast("High school begins. Four years of chaos.", "special"); }
+  if (a === 16) toast("You turned 16! You can now work jobs and look for love.", "special");
+  if (a === 18) { graduateHighSchool(); return; }
+
+  if (a < 18 && a >= 1) {
+    const mom = S.relationships.find(r => r.kind === "Mother" && r.alive);
+    const dad = S.relationships.find(r => r.kind === "Father" && r.alive);
+    if (mom || dad) {
+      const gift = rnd(20, 60);
+      addMoney(gift);
+      toast(`🎂 Happy birthday! Your parents gave you ${fmtMoney(gift)}.`, "money");
+    }
   }
 
-  /* -- college progress -- */
   if (S.school === "College") {
     S.yearsInCollege++;
-    changeStat("smarts", rnd(3, 7));
-    const tuition = 12000;
-    if (S.money >= tuition) addMoney(-tuition);
-    else addLog(`You took out a student loan to cover this year's tuition.`, "money");
+    changeStat("smarts", rnd(3, 6));
+    if (S.money >= 12000) addMoney(-12000);
+    else toast("Tuition was covered by a student loan. Debt grows...", "money");
     if (S.yearsInCollege >= 4) {
       S.school = null;
       S.education = "College";
       changeStat("smarts", rnd(5, 10));
       changeStat("happiness", 10);
-      addLog(`🎓 You graduated from college with a degree in ${S.collegeMajor}! The future is yours.`, "special");
+      toast(`🎓 You graduated college with a degree in ${S.collegeMajor}!`, "special");
     } else {
-      addLog(`Year ${S.yearsInCollege} of college: you survived finals week. Again.`, "neutral");
+      toast(`College year ${S.yearsInCollege}: survived finals week.`, "");
     }
   } else if (S.school === "Trade School") {
     S.yearsInCollege++;
-    changeStat("smarts", rnd(2, 5));
+    changeStat("smarts", rnd(2, 4));
     if (S.money >= 4000) addMoney(-4000);
     if (S.yearsInCollege >= 2) {
       S.school = null;
       S.education = "Trade School";
       changeStat("happiness", 8);
-      addLog("🎓 You graduated from trade school with a certification. Skilled hands, steady pay.", "special");
+      toast("🎓 Trade school graduated! Skilled hands, steady pay.", "special");
     }
   }
 
-  /* -- income -- */
   if (S.job) {
-    addMoney(S.job.salary);
-    addLog(`You earned your salary: +${fmtMoney(S.job.salary)}.`, "money");
-    if (S.age >= 65 && chance(20)) {
-      addLog(`You retired from your career as a ${S.job.title}. Enjoy the golden years! 🌅`, "special");
-      S.job = null;
+    if (chance(clamp(12 + S.stats.smarts * 0.25 + S.jobShifts * 0.5, 10, 60))) {
+      S.job.level++;
+      S.job.salary = Math.round(S.job.salary * 1.2);
+      toast(`Annual review: promoted to Level ${S.job.level + 1} ${S.job.title}! ${fmtMoney(S.job.salary)}/yr.`, "money");
+    }
+    if (a >= 65 && chance(25)) {
+      toast(`You retired from your career as a ${S.job.title}. Enjoy the golden years! 🌅`, "special");
       changeStat("happiness", 8);
+      S.job = null;
     }
   }
 
-  /* -- cost of living -- */
-  if (S.age >= 18) {
-    const living = rnd(8000, 16000);
-    addMoney(-living);
-    if (S.money === 0 && living > 0) addLog("You struggled to make ends meet this year. Ramen for dinner... again.", "bad");
-  }
-
-  relativeDeathCheck();
-  spouseCheck();
-
-  /* -- random event -- */
-  const pool = EVENTS.filter(e => e.when(S));
-  if (pool.length) {
-    const total = pool.reduce((sum, e) => sum + e.weight, 0);
-    let roll = Math.random() * total;
-    for (const e of pool) {
-      roll -= e.weight;
-      if (roll <= 0) { e.run(); break; }
-    }
-  }
-
+  yearlyEvents(a);
+  updateRelationships();
   if (!S.alive) return;
 
-  /* -- mortality -- */
   let deathRisk = 0;
   if (S.stats.health <= 0) deathRisk = 100;
-  else if (S.age > 60) deathRisk = (S.age - 60) * 0.7 + (100 - S.stats.health) * 0.25;
+  else if (a > 60) deathRisk = (a - 60) * 0.8 + (100 - S.stats.health) * 0.25;
   if (S.stats.health <= 15) deathRisk += 25;
   if (deathRisk > 0 && chance(deathRisk)) {
-    checkDeath(S.stats.health <= 0 ? "health complications" : pick(["old age","a heart attack","natural causes"]));
-    return;
+    die(S.stats.health <= 0 ? "health complications" : pick(["old age", "a heart attack", "natural causes"]));
   }
-
-  renderAll();
-  if ($("modal-back").classList.contains("open")) $("btn-age").disabled = true;
 }
 
 function graduateHighSchool() {
-  showChoice("🎓 High School Graduate", "You received your diploma! What's next for your life?", [
-    { label: "Go to College", sub: "$12,000/yr tuition · 4 years · unlocks high-paying careers", run: () => {
+  showChoice("🎓 You Graduated High School!", "Age 18. The whole world is in front of you. What's your next move?", [
+    { label: "🎓 Go to College", sub: "$12,000/yr · 4 years · unlocks the best careers", run: () => {
       S.school = "College";
       S.yearsInCollege = 0;
-      S.collegeMajor = pick(["Computer Science","Business","Nursing","Psychology","Engineering","Biology","Economics"]);
-      addLog(`You enrolled in college to study ${S.collegeMajor}. Ramen and caffeine, here we come.`, "special");
-      renderAll();
+      S.collegeMajor = pick(["Computer Science", "Business", "Nursing", "Psychology", "Engineering", "Biology", "Economics"]);
+      S.education = "High School";
+      toast(`You enrolled in college to study ${S.collegeMajor}.`, "special");
     }},
-    { label: "Go to Trade School", sub: "$4,000/yr · 2 years · unlocks skilled trades", run: () => {
+    { label: "🔧 Go to Trade School", sub: "$4,000/yr · 2 years · skilled trades", run: () => {
       S.school = "Trade School";
       S.yearsInCollege = 0;
-      addLog("You enrolled in trade school. Practical skills, less debt.", "special");
-      renderAll();
-    }},
-    { label: "Enter the Workforce", sub: "Start earning right away", run: () => {
       S.education = "High School";
-      addLog("You decided to skip college and join the workforce directly.", "special");
-      renderAll();
+      toast("You enrolled in trade school. Practical skills, less debt.", "special");
+    }},
+    { label: "🛠️ Enter the Workforce", sub: "Start earning right away", run: () => {
+      toast("You skipped college and went straight to work. The office tower is hiring.", "special");
     }},
   ]);
 }
 
-/* ============================================================
-   Game over
-============================================================ */
-function gameOver() {
-  $("over-title").textContent = "RIP " + S.name;
-  $("over-years").textContent = `Died at age ${S.age} of ${S.cause}.`;
+function yearlyEvents(a) {
+  const roll = rnd(1, 100);
+  if (a >= 18 && roll <= 22) {
+    const cost = rnd(200, 1500);
+    addMoney(-cost);
+    toast(`Unexpected expense: ${pick(["car repairs", "a dental bill", "a broken phone", "a parking fine"])} cost you ${fmtMoney(cost)}.`, "money");
+  } else if (S.job && roll <= 38) {
+    const bonus = Math.round(S.job.salary * (rnd(3, 10) / 100));
+    addMoney(bonus);
+    toast(`Work bonus! +${fmtMoney(bonus)}.`, "money");
+  } else if (roll <= 50) {
+    const found = rnd(10, 300);
+    addMoney(found);
+    toast(`You found ${fmtMoney(found)} on the street! Lucky.`, "money");
+  } else if (roll <= 62) {
+    changeStat("health", -rnd(1, 4));
+    toast(`You caught ${pick(["a nasty flu", "food poisoning", "a bad cold"])}. Miserable week.`, "bad");
+  } else if (roll <= 72 && a >= 8 && a <= 40) {
+    if (!S.relationships.some(r => r.kind === "Friend" && r.alive)) {
+      const f = { name: pick(S.gender === "Male" ? FIRST_M : FIRST_F) + " " + pick(LAST), kind: "Friend", age: a + rnd(-1, 1), rel: rnd(50, 80), alive: true };
+      S.relationships.push(f);
+      changeStat("happiness", 5);
+      toast(`You made a new friend this year: ${f.name}!`, "good");
+    }
+  } else if (roll <= 80) {
+    changeStat("smarts", 2);
+    toast("A year of experiences made you a little wiser.", "good");
+  }
+}
+
+function updateRelationships() {
+  S.relationships.forEach(r => {
+    if (!r.alive) return;
+    r.age += 1;
+    if (r.kind === "Child") return;
+    let risk = 0;
+    if (r.age > 65) risk = (r.age - 65) * 1.6;
+    if (chance(risk)) {
+      r.alive = false;
+      if (S.spouse === r) S.spouse = null;
+      changeStat("happiness", -rnd(8, 16));
+      toast(`Your ${r.kind.toLowerCase()}, ${r.name}, passed away at ${r.age}. 😢`, "bad");
+    }
+  });
+  if (S.spouse) {
+    S.spouse.rel = clamp(S.spouse.rel - 4);
+    if (S.spouse.rel < 15 && chance(30)) {
+      const married = S.spouse.kind === "Spouse";
+      toast(married
+        ? `${S.spouse.name.split(" ")[0]} filed for divorce. 💔`
+        : `${S.spouse.name.split(" ")[0]} broke up with you. 💔`, "bad");
+      S.spouse.kind = married ? "Ex-Spouse" : "Ex-Partner";
+      if (married) addMoney(-Math.min(S.money, Math.round(S.money * 0.4)));
+      changeStat("happiness", married ? -18 : -10);
+      S.spouse = null;
+    }
+  }
+}
+
+function die(cause) {
+  S.alive = false;
+  modalOpen = true;
+  $("over-title").textContent = `RIP ${S.name}`;
+  $("over-sub").textContent = `Died at age ${Math.floor(S.age)} of ${cause}.`;
   const kids = S.relationships.filter(r => r.kind === "Child").length;
-  const earned = S.log.filter(l => l.type === "money").length;
   const stats = [
-    { n: S.age, l: "Years Lived" },
+    { n: Math.floor(S.age), l: "Years Lived" },
     { n: fmtMoney(S.money), l: "Final Savings" },
-    { n: S.job ? S.job.title : (S.age >= 65 ? "Retired" : "Unemployed"), l: "Final Occupation" },
+    { n: S.job ? S.job.title : "Retired", l: "Final Occupation" },
     { n: S.education, l: "Education" },
     { n: kids, l: "Children" },
     { n: S.log.length, l: "Life Events" },
   ];
   $("over-stats").innerHTML = stats.map(s => `<div class="over-stat"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`).join("");
-  showScreen("over");
+  $("over-overlay").classList.add("on");
+  $("hud").classList.remove("on");
 }
 
 /* ============================================================
-   Screens & init
+   Start & main loop
 ============================================================ */
-function showScreen(name) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  $("screen-" + name).classList.add("active");
+let selectedGender = "Male";
+$("gender-row").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-g]");
+  if (!btn) return;
+  selectedGender = btn.dataset.g;
+  document.querySelectorAll("#gender-row button").forEach(b => b.classList.toggle("selected", b === btn));
+});
+document.querySelector('#gender-row button[data-g="Male"]').classList.add("selected");
+
+$("btn-start").onclick = () => {
+  const name = ($("inp-name").value || "").trim() || pick(FIRST_M) + " " + pick(LAST);
+  const difficulty = $("inp-difficulty").value;
+  const base = { easy: 22, normal: 12, hard: 4 };
+  const startMoney = { easy: 5000, normal: 500, hard: 0 };
+  const mom = { name: pick(FIRST_F) + " " + pick(LAST), kind: "Mother", age: rnd(22, 38), rel: rnd(55, 90), alive: true };
+  const dad = { name: pick(FIRST_M) + " " + pick(LAST), kind: "Father", age: rnd(24, 42), rel: rnd(45, 90), alive: true };
+  S = {
+    name, gender: selectedGender, difficulty,
+    age: 0, day: 1, hour: 8, alive: true,
+    stats: {
+      health: clamp(base[difficulty] + rnd(15, 40)),
+      happiness: clamp(base[difficulty] + rnd(20, 45)),
+      smarts: clamp(rnd(25, 70)),
+      looks: clamp(rnd(20, 80)),
+    },
+    money: startMoney[difficulty],
+    job: null, jobShifts: 0,
+    education: "None", school: null, yearsInCollege: 0, collegeMajor: null,
+    spouse: null,
+    relationships: [mom, dad],
+    usedToday: {},
+    log: [],
+  };
+  $("create-overlay").classList.remove("on");
+  $("hud").classList.add("on");
+  started = true;
+  updateHUD();
+  toast(`You were born as ${name} in a ${difficulty === "easy" ? "wealthy" : difficulty === "hard" ? "poor" : "middle-class"} family. Explore the town!`, "special");
+  toast("Tip: Go to SCHOOL every day as a kid. At 18, choose your path.", "special");
+};
+
+$("btn-again").onclick = () => location.reload();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock3.getDelta(), 0.05);
+  if (started && S && S.alive && !modalOpen) {
+    updateTime(dt);
+    movePlayer(dt);
+    updateNPCs(dt);
+    checkPrompt();
+  } else {
+    const p = player.group.position;
+    const camTarget = new THREE.Vector3(p.x, p.y + 1.7, p.z);
+    const off = new THREE.Vector3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)).multiplyScalar(camDist);
+    camera.position.lerp(camTarget.clone().add(off), 1 - Math.pow(0.0001, dt));
+    camera.lookAt(camTarget);
+  }
+  updateDayNight();
+  updateHUD();
+  renderer.render(scene, camera);
 }
 
-let ageUpBtn = null;
-
-function init() {
-  ageUpBtn = $("btn-age");
-
-  let selectedGender = "Male";
-  $("gender-row").addEventListener("click", e => {
-    const btn = e.target.closest("button[data-g]");
-    if (!btn) return;
-    selectedGender = btn.dataset.g;
-    document.querySelectorAll("#gender-row button").forEach(b => b.classList.toggle("selected", b === btn));
-  });
-  document.querySelector('#gender-row button[data-g="Male"]').classList.add("selected");
-
-  $("btn-start").onclick = () => {
-    const name = ($("inp-name").value || "").trim() || (pick(FIRST_M) + " " + pick(LAST));
-    newGame(name, selectedGender, $("inp-difficulty").value);
-    $("log-box").innerHTML = "";
-    showScreen("game");
-    renderAll();
-  };
-
-  ageUpBtn.onclick = () => {
-    if (!S.alive) return;
-    ageUp();
-    if (S.alive) ageUpBtn.disabled = false;
-  };
-
-  $("btn-again").onclick = () => showScreen("create");
-
-  $("modal-back").addEventListener("click", e => {
-    if (e.target === $("modal-back") && !$("btn-age").disabled) closeModal();
-  });
-
-  $("inp-name").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-start").click(); });
-}
-
-document.addEventListener("DOMContentLoaded", init);
+$("loading").remove();
+$("create-overlay").classList.add("on");
+animate();
 </script>
 </body>
 </html>
